@@ -1,0 +1,5 @@
+<resources>
+    <style name="LanguageSearch" parent="@android:style/Widget.Material.Light.SearchView">
+        <item name="android:queryBackground">@null</item>
+    </style>
+</resources>

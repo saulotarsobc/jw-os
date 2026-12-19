@@ -1,0 +1,12 @@
+<resources>
+    <string name="language_setting">Idioma do texto diário · %1$s</string>
+    <string name="language_title">Idioma do texto diário</string>
+    <string name="language_hint">Nome ou código</string>
+    <string name="language_empty">Nenhum idioma encontrado</string>
+    <string name="language_marked">✓\u2002%1$s</string>
+    <string name="language_option">%1$s, %2$s</string>
+    <string name="language_selected">%1$s, %2$s, selecionado</string>
+    <string name="language_cancel">Cancelar</string>
+    <string name="language_loading">Carregando a leitura em %1$s…</string>
+    <string name="language_failed">Não foi possível carregar a leitura em %1$s. Tente novamente.</string>
+</resources>

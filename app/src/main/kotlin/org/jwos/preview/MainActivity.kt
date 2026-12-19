@@ -11,7 +11,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Build
 import android.provider.Settings
-import android.text.InputType
 import android.view.MotionEvent
 import android.view.Window
 import android.view.WindowInsets
@@ -36,6 +35,7 @@ class MainActivity : Activity() {
     private var dialog: AlertDialog? = null
     private var downY = 0f
     private val language get() = prefs.getString("idioma", "T") ?: "T"
+    private val languages by lazy { LanguageCatalog(resources.openRawResource(R.raw.idiomas)) }
     private val meeting by lazy { MeetingMode(this) }
     private val notifications by lazy { getSystemService(NotificationManager::class.java)!! }
     private var hideStatusBar = false
@@ -123,7 +123,7 @@ class MainActivity : Activity() {
                     showReading(it)
                 }.onFailure {
                     if (reading == null) home.showVerse("Toque para tentar novamente")
-                    toast("Confira a conexão e o código do idioma ($code).")
+                    toast(getString(R.string.language_failed, languages.find(code)?.label ?: code))
                 }
             }
         }
@@ -223,7 +223,8 @@ class MainActivity : Activity() {
     }
 
     fun settings() {
-        val options = arrayOf("Idioma do texto diário · $language", "Escolher tela inicial", "Configurações do Android")
+        val selected = languages.find(language)?.label ?: language
+        val options = arrayOf(getString(R.string.language_setting, selected), "Escolher tela inicial", "Configurações do Android")
         show(AlertDialog.Builder(this).setTitle("Ajustes do JW OS").setItems(options) { _, index ->
             when (index) {
                 0 -> languageDialog()
@@ -234,17 +235,15 @@ class MainActivity : Activity() {
     }
 
     private fun languageDialog() {
-        val code = EditText(this).apply {
-            setText(language)
-            setSingleLine()
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-            selectAll()
+        val picker = languagePicker(languages, language) { selected ->
+            dialog?.dismiss()
+            if (selected.code != language) toast(getString(R.string.language_loading, selected.label))
+            load(selected.code)
         }
-        show(AlertDialog.Builder(this).setTitle("Código do idioma")
-            .setMessage("T para português do Brasil, LSB para Libras.")
-            .setView(code).setPositiveButton("Consultar") { _, _ ->
-                load(code.text.toString().trim().uppercase())
-            }.setNegativeButton("Cancelar", null))
+        show(AlertDialog.Builder(this).setTitle(R.string.language_title)
+            .setView(picker).setNegativeButton(R.string.language_cancel, null))
+        @Suppress("DEPRECATION")
+        dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {

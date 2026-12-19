@@ -27,7 +27,9 @@ Em **Ajustes → Escolher tela inicial**, escolha o JW OS ou volte ao launcher a
 
 Toque no versículo para ver o texto completo e o comentário. A tela inicial exibe até quatro linhas do versículo. Toque na referência abaixo dele para abrir a leitura no JW Library.
 
-Em **Ajustes → Idioma do texto diário**, informe o código do JW.org e toque em **Consultar**. O código inicial é `T` para português do Brasil. `LSB` seleciona a edição de Libras. O serviço confere o idioma e a data local antes de guardar a última leitura no aparelho. Mudanças no HTML do site podem interromper a consulta.
+Em **Ajustes → Idioma do texto diário**, pesquise pelo nome ou código e toque no idioma desejado. A busca aceita nomes sem acento, como `portugues`, e códigos como `LSB` (Libras). O idioma atual aparece marcado no topo da lista. O padrão é português do Brasil (`T`).
+
+A lista funciona offline. Para trocar de idioma, o JW OS precisa consultar a leitura do dia pela internet. Ele só salva a escolha depois de confirmar o idioma e a data local. Se a consulta falhar, a leitura anterior é mantida. Mudanças no HTML do site podem interromper a consulta.
 
 Os atalhos **Bíblia** e **Reuniões** abrem a lista de livros da Bíblia de Estudo e a programação da semana em português do Brasil. O JW Library pode manter a aba Início selecionada ao exibir esses conteúdos.
 
@@ -52,7 +54,9 @@ Use JDK 17 ou superior compatível com o Gradle 9.5, Android SDK 35, Build Tools
 .\scripts\instalar.ps1
 ```
 
-O script consultar executa uma consulta real no computador. O script testar executa os testes do serviço e dos atalhos e compila o APK. O script instalar também executa testar, instala ou atualiza o JW OS e verifica se o processo está em execução logo após a abertura em um aparelho autorizado por ADB. Ele usa `adb install -r` para preservar os dados de `org.jwos.preview`. Se o Android recusar a atualização, o script para sem desinstalar o app.
+O script consultar executa uma consulta real no computador. O script testar executa os testes do serviço, dos atalhos e da busca de idiomas e compila o APK. O script instalar também executa testar, instala ou atualiza o JW OS e verifica se o processo está em execução logo após a abertura em um aparelho autorizado por ADB. Ele usa `adb install -r` para preservar os dados de `org.jwos.preview`. Se o Android recusar a atualização, o script para sem desinstalar o app.
+
+Para atualizar a lista de idiomas, execute `.\scripts\atualizar-idiomas.ps1` e gere um novo APK. O script consulta o catálogo de *Examine as Escrituras Diariamente* do ano atual no JW.org e grava os nomes e códigos em `app/src/main/res/raw/idiomas.tsv`. Use `-Ano 2026` para escolher uma edição específica.
 
 ### Atualizar as capturas
 

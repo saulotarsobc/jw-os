@@ -1,0 +1,4 @@
+interface:
+  display_name: "Atualizar idiomas do JW OS"
+  short_description: "Sincronize os idiomas do texto diário com o JW.org"
+  default_prompt: "Use $atualizar-idiomas-jw para consultar o catálogo do ano, aplicar as novidades ao seletor do JW OS e testar o app."
