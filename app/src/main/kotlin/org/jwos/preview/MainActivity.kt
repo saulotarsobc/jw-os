@@ -163,11 +163,10 @@ class MainActivity : Activity() {
 
     private fun updateMeeting() {
         val state = if (Build.VERSION.SDK_INT >= 35) runCatching { meeting.status() }.getOrNull() else null
-        if (state == null) home.showMode(false, "Ajustes do Não perturbe")
-        else home.showMode(state.first, state.second)
+        home.showMode(state)
 
         val filter = notifications.currentInterruptionFilter
-        val hidden = state?.first == true || filter == NotificationManager.INTERRUPTION_FILTER_PRIORITY ||
+        val hidden = state?.active == true || filter == NotificationManager.INTERRUPTION_FILTER_PRIORITY ||
             filter == NotificationManager.INTERRUPTION_FILTER_ALARMS ||
             filter == NotificationManager.INTERRUPTION_FILTER_NONE
         if (hidden != hideStatusBar) {

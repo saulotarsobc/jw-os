@@ -1,9 +1,12 @@
 package org.jwos.preview
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -20,13 +23,20 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
     private val verse = label("", if (compact) 18 else 20)
     private val citation = label("", 14, white, true)
     private val date = label("", 20, white)
-    private val modeStatus = label("", 14, white)
-    private val toggle = Switch(host)
-    private fun dp(n: Int) = host.dp(n)
-    private fun round(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
+    private val meetingButton = Button(host).apply {
+        isAllCaps = false
+        textSize = 13f
+        letterSpacing = 0f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        includeFontPadding = false
+        gravity = Gravity.CENTER
+        stateListAnimator = null
+        backgroundTintList = null
+        minWidth = dp(48)
+        minHeight = dp(48)
+        setOnClickListener { host.meetingMode() }
     }
+    private fun dp(n: Int) = host.dp(n)
     private fun label(value: String, size: Int, color: Int = white, bold: Boolean = false) =
         TextView(host).apply {
             text = value
@@ -86,8 +96,6 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
             addView(date)
             gap(if (compact) 20 else 38)
             addView(dailyText(), MATCH_PARENT, WRAP_CONTENT)
-            gap(if (compact) 10 else 20)
-            addView(meeting(), MATCH_PARENT, WRAP_CONTENT)
             addView(Space(host), LP(1, dp(36), 1f))
             addView(row().apply {
                 flex(shortcut("JW Library", R.drawable.ic_book, 0xff745f99.toInt(), host::openLibrary))
@@ -95,11 +103,20 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
                 flex(shortcut("Reuniões", R.drawable.ic_calendar, 0xff628465.toInt(), host::openMeetings))
                 flex(shortcut("Ajustes", R.drawable.ic_settings, 0xff607984.toInt(), host::settings))
             }, MATCH_PARENT, WRAP_CONTENT)
-            addView(icon(R.drawable.ic_up).apply {
-                contentDescription = "Todos os aplicativos"
-                setPadding(0, dp(10), 0, dp(8))
-                setOnClickListener { host.drawer() }
-            }, dp(88), dp(48))
+            addView(row().apply {
+                // As laterais têm a mesma largura para manter a seta no centro.
+                flex(Space(host))
+                addView(icon(R.drawable.ic_up).apply {
+                    contentDescription = "Todos os aplicativos"
+                    setPadding(0, dp(10), 0, dp(8))
+                    setOnClickListener { host.drawer() }
+                }, dp(88), dp(48))
+                flex(row().apply {
+                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                    addView(meetingButton, WRAP_CONTENT, WRAP_CONTENT)
+                    gap(16)
+                })
+            }, MATCH_PARENT, WRAP_CONTENT)
         }
     }
 
@@ -129,30 +146,6 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
         }, MATCH_PARENT, WRAP_CONTENT)
     }
 
-    private fun meeting() = row().apply {
-        background = round(0xfa193f2b.toInt(), 17)
-        setPadding(dp(18), dp(11), dp(12), dp(11))
-        addView(icon(R.drawable.ic_bell), dp(27), dp(27))
-        gap(16)
-        addView(View(host).apply { setBackgroundColor(0x66ffffff) }, dp(1), dp(34))
-        gap(14)
-        flex(column().apply {
-            addView(label("Modo Reunião", 18, white, true))
-            gap(2)
-            addView(modeStatus)
-        })
-        toggle.isClickable = false
-        toggle.isFocusable = false
-        toggle.thumbTintList = android.content.res.ColorStateList.valueOf(white)
-        toggle.trackTintList = android.content.res.ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(0xff63bd74.toInt(), 0xff70877c.toInt())
-        )
-        toggle.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        addView(toggle)
-        setOnClickListener { host.meetingMode() }
-    }
-
     private fun shortcut(title: String, id: Int, color: Int, click: () -> Unit) = column().apply {
         gravity = Gravity.CENTER
         val side = dp(if (compact) 50 else 59)
@@ -179,8 +172,40 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
         val reference = parts.getOrNull(1)?.trim()?.removeSuffix(".").orEmpty()
         citation.text = if (reference.isBlank()) "Ler no JW Library" else "$reference   ·   JW Library"
     }
-    fun showMode(enabled: Boolean, status: String) {
-        toggle.isChecked = enabled
-        modeStatus.text = status
+    internal fun showMode(status: MeetingMode.Status?) = with(meetingButton) {
+        val active = status?.active == true
+        val title = when {
+            !active -> "Modo Reunião"
+            status?.until != null -> "Modo Reunião · até ${status.until}"
+            else -> "Modo Reunião ativo"
+        }
+        val description = when {
+            active -> "$title. Toque para encerrar."
+            status == null -> "$title. Configurar Não perturbe."
+            else -> "$title. Ativar Não perturbe."
+        }
+        if (contentDescription == description) return@with
+        val time = status?.until
+        text = if (time == null) "" else "Até $time"
+        tooltipText = title
+        contentDescription = description
+        val ink = if (active) 0xffd5ffea.toInt() else 0xd9ffffff.toInt()
+        setTextColor(ink)
+        val bell = host.getDrawable(if (active) R.drawable.ic_bell else R.drawable.ic_bell_outline)!!.mutate()
+        bell.setTint(ink)
+        bell.setBounds(0, 0, dp(20), dp(20))
+        compoundDrawablePadding = if (time == null) 0 else dp(6)
+        setCompoundDrawablesRelative(null, null, bell, null)
+        val pill = GradientDrawable().apply {
+            cornerRadius = dp(24).toFloat()
+            setColor(if (active) 0x336ad9ab else Color.TRANSPARENT)
+        }
+        val ripple = ColorStateList.valueOf(0x33ffffff)
+        val mask = GradientDrawable().apply {
+            cornerRadius = dp(24).toFloat()
+            setColor(white)
+        }
+        background = InsetDrawable(RippleDrawable(ripple, pill, mask), 0, dp(7), 0, dp(7))
+        setPadding(dp(14), dp(10), dp(14), dp(10))
     }
 }

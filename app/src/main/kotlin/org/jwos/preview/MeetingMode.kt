@@ -41,12 +41,16 @@ internal class MeetingMode(private val context: Context) {
         return manager.getAutomaticZenRuleState(id) == Condition.STATE_TRUE
     }
 
-    fun status(): Pair<Boolean, String> {
-        if (!permitted) return false to "Configurar Não perturbe"
+    data class Status(val active: Boolean, val until: String? = null)
+
+    fun status(): Status? {
+        if (!permitted) return null
         expire()
-        if (!active()) return false to "Ativar Não perturbe"
-        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(deadline))
-        return true to if (deadline > 0) "Não perturbe até $time" else "Não perturbe ativo"
+        if (!active()) return Status(false)
+        val time = deadline.takeIf { it > 0 }?.let {
+            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it))
+        }
+        return Status(true, time)
     }
 
     // A API pública não oferece um construtor de cópia de ZenPolicy.

@@ -33,11 +33,13 @@ Os atalhos **Bíblia** e **Reuniões** abrem a lista de livros da Bíblia de Est
 
 ### Modo Reunião
 
+O sino à direita da seta de aplicativos controla o **Modo Reunião**. Quando o modo está ativo, o sino aparece riscado e mostra o horário de término ao lado, se houver.
+
 Quando o Não Perturbe está ativo, o JW OS oculta a barra de status na tela inicial. Deslize da borda superior para baixo para vê-la temporariamente. A navegação inferior continua disponível. A barra volta ao desativar o Não Perturbe. Se houver outro modo mantendo o silêncio, ela continua oculta.
 
 Ao iniciar uma reunião no Android 15 ou superior, o JW OS também solicita ao sistema que oculte os ícones das notificações silenciadas pela regra de Reunião. Cada aplicativo, inclusive o JW Library, controla a visibilidade da própria barra de status.
 
-No Android 15 ou superior, toque em **Modo Reunião** e autorize o acesso ao Não Perturbe nos ajustes do sistema. Volte à tela inicial, toque novamente e escolha a duração. O JW OS usa uma regra própria com exceções de prioridade. Confira as exceções no Android antes de depender do silêncio. Toque no controle ativo para encerrar antes da hora. O Android pode atrasar o alarme de encerramento em segundo plano. Em versões anteriores ao Android 15, o controle abre os ajustes do sistema.
+No Android 15 ou superior, toque no sino e autorize o acesso ao Não Perturbe nos ajustes do sistema. Volte à tela inicial, toque novamente e escolha a duração. O JW OS usa uma regra própria com exceções de prioridade. Confira as exceções no Android antes de depender do silêncio. Toque no controle ativo para encerrar antes da hora. O Android pode atrasar o alarme de encerramento em segundo plano. Em versões anteriores ao Android 15, o controle abre os ajustes do sistema.
 
 ## Scripts PowerShell
 
