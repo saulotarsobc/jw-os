@@ -2,13 +2,21 @@ package org.jwos.preview
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Bundle
 import android.os.Build
 import android.provider.Settings
 import android.text.InputType
 import android.view.MotionEvent
+import android.view.Window
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
 import android.widget.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -29,6 +37,27 @@ class MainActivity : Activity() {
     private var downY = 0f
     private val language get() = prefs.getString("idioma", "T") ?: "T"
     private val meeting by lazy { MeetingMode(this) }
+    private val notifications by lazy { getSystemService(NotificationManager::class.java)!! }
+    private var hideStatusBar = false
+    private val modeChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = updateMeeting()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED).apply {
+            if (Build.VERSION.SDK_INT >= 30) {
+                addAction(NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED)
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(modeChanges, filter, RECEIVER_NOT_EXPORTED)
+        else registerReceiver(modeChanges, filter)
+    }
+
+    override fun onStop() {
+        unregisterReceiver(modeChanges)
+        super.onStop()
+    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -108,6 +137,7 @@ class MainActivity : Activity() {
     private fun show(builder: AlertDialog.Builder) {
         dialog?.dismiss()
         dialog = builder.show()
+        if (hideStatusBar) dialog?.window?.applyStatusBar(true)
     }
 
     fun comment() {
@@ -134,6 +164,35 @@ class MainActivity : Activity() {
         val state = if (Build.VERSION.SDK_INT >= 35) runCatching { meeting.status() }.getOrNull() else null
         if (state == null) home.showMode(false, "Ajustes do Não perturbe")
         else home.showMode(state.first, state.second)
+
+        val filter = notifications.currentInterruptionFilter
+        val hidden = state?.first == true || filter == NotificationManager.INTERRUPTION_FILTER_PRIORITY ||
+            filter == NotificationManager.INTERRUPTION_FILTER_ALARMS ||
+            filter == NotificationManager.INTERRUPTION_FILTER_NONE
+        if (hidden != hideStatusBar) {
+            hideStatusBar = hidden
+            window.applyStatusBar(hidden)
+            dialog?.takeIf { it.isShowing }?.window?.applyStatusBar(hidden)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun Window.applyStatusBar(hidden: Boolean) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val bars = insetsController ?: return
+            if (hidden) {
+                bars.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                bars.hide(WindowInsets.Type.statusBars())
+            } else {
+                bars.show(WindowInsets.Type.statusBars())
+                if (Build.VERSION.SDK_INT >= 31) {
+                    bars.systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
+                }
+            }
+        } else {
+            val flag = WindowManager.LayoutParams.FLAG_FULLSCREEN
+            if (hidden) addFlags(flag) else clearFlags(flag)
+        }
     }
 
     private fun changeMeeting(minutes: Int) {

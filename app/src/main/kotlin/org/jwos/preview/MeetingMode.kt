@@ -12,6 +12,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.service.notification.Condition
+import android.service.notification.ZenPolicy
 import android.util.Log
 import java.text.SimpleDateFormat
 import java.util.*
@@ -48,17 +49,53 @@ internal class MeetingMode(private val context: Context) {
         return true to if (deadline > 0) "Não perturbe até $time" else "Não perturbe ativo"
     }
 
+    // A API pública não oferece um construtor de cópia de ZenPolicy.
+    // Preserve as exceções de som e os demais efeitos da regra já configurada.
+    private fun withoutStatusIcons(policy: ZenPolicy?): ZenPolicy {
+        val builder = ZenPolicy.Builder().showStatusBarIcons(false)
+        if (policy != null) {
+            fun copy(value: Int, set: (Boolean) -> ZenPolicy.Builder) {
+                if (value != ZenPolicy.STATE_UNSET) set(value == ZenPolicy.STATE_ALLOW)
+            }
+            copy(policy.priorityCategoryAlarms, builder::allowAlarms)
+            copy(policy.priorityCategoryMedia, builder::allowMedia)
+            copy(policy.priorityCategorySystem, builder::allowSystem)
+            copy(policy.priorityCategoryReminders, builder::allowReminders)
+            copy(policy.priorityCategoryEvents, builder::allowEvents)
+            copy(policy.priorityCategoryRepeatCallers, builder::allowRepeatCallers)
+            copy(policy.priorityChannelsAllowed, builder::allowPriorityChannels)
+            builder.allowCalls(policy.priorityCallSenders)
+            builder.allowMessages(policy.priorityMessageSenders)
+            builder.allowConversations(policy.priorityConversationSenders)
+            copy(policy.visualEffectAmbient, builder::showInAmbientDisplay)
+            copy(policy.visualEffectBadge, builder::showBadges)
+            copy(policy.visualEffectFullScreenIntent, builder::showFullScreenIntent)
+            copy(policy.visualEffectLights, builder::showLights)
+            copy(policy.visualEffectNotificationList, builder::showInNotificationList)
+            copy(policy.visualEffectPeek, builder::showPeeking)
+        }
+        return builder.build()
+    }
+
     fun start(minutes: Int) {
-        val id = ruleId ?: checkNotNull(manager.addAutomaticZenRule(
+        val existing = ruleId
+        val id = existing ?: checkNotNull(manager.addAutomaticZenRule(
             AutomaticZenRule.Builder("Reunião · JW OS", uri)
                 .setConfigurationActivity(ComponentName(context, MainActivity::class.java))
                 .setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+                .setZenPolicy(withoutStatusIcons(null))
                 .setEnabled(true)
                 .setManualInvocationAllowed(true)
                 .build()
         ))
-        check(manager.getAutomaticZenRule(id)?.isEnabled == true) {
+        val rule = manager.getAutomaticZenRule(id)
+        check(rule != null && rule.isEnabled) {
             "Habilite a regra Reunião do JW OS nos ajustes do Android."
+        }
+        if (existing != null && rule.interruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY &&
+            rule.zenPolicy?.visualEffectStatusBar != ZenPolicy.STATE_DISALLOW) {
+            rule.zenPolicy = withoutStatusIcons(rule.zenPolicy)
+            check(manager.updateAutomaticZenRule(id, rule))
         }
         val end = System.currentTimeMillis() + minutes * 60_000L
         prefs.edit().putLong("deadline", end).apply()
