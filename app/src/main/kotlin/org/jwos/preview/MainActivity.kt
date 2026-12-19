@@ -10,10 +10,8 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.MotionEvent
 import android.widget.*
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.concurrent.thread
 import jwos.DailyTextService
@@ -129,11 +127,8 @@ class MainActivity : Activity() {
     private fun libraryLink(url: String) =
         launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(jw))
     fun openDaily() = libraryLink(DailyTextService(language).link(LocalDate.now()))
-    fun openBible() = libraryLink("https://www.jw.org/finder?wtlocale=T&pub=nwtsty&srctype=wol&srcid=share")
-    fun openMeetings() {
-        val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        libraryLink("https://www.jw.org/finder?wtlocale=T&alias=meetings&date=$monday&srcid=share")
-    }
+    fun openBible() = libraryLink(LibraryLinks.BIBLE)
+    fun openMeetings() = libraryLink(LibraryLinks.meetings(LocalDate.now()))
 
     private fun updateMeeting() {
         val state = if (Build.VERSION.SDK_INT >= 35) runCatching { meeting.status() }.getOrNull() else null

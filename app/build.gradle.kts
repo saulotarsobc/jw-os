@@ -15,7 +15,10 @@ android {
     }
 }
 
-dependencies { implementation(project(":modules:daily-text")) }
+dependencies {
+    implementation(project(":modules:daily-text"))
+    testImplementation("junit:junit:4.13.2")
+}
 
 abstract class WallpaperTask : DefaultTask() {
     @get:InputFile

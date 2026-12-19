@@ -1,24 +1,31 @@
 # JW OS
 
-Prévia local do texto diário para Android 8 ou superior. O app JW OS Teste usa somente a permissão de internet. O launcher padrão permanece ativo.
+Launcher independente para Android 8 ou superior, com texto diário, atalhos para o JW Library e Modo Reunião. É possível abrir o JW OS como aplicativo antes de escolhê-lo como tela inicial.
 
 ## Estrutura
 
 | Pasta | Conteúdo |
 | --- | --- |
 | `app/` | Aplicativo Android, telas e manifesto |
-| `modules/daily-text/` | Serviço Java de texto diário, consulta pela linha de comando e testes |
+| `modules/daily-text/` | Serviço Kotlin de texto diário, consulta pela linha de comando e testes |
+| `images/` | Referência da tela inicial e papel de parede padrão |
 | `scripts/` | Automação em PowerShell |
 | `config/` | Exemplos de configuração local |
 | `gradle/wrapper/` | Arquivos que executam a versão de Gradle do projeto |
 
-O arquivo `settings.gradle` registra os módulos. O Gradle gera as pastas `build/` e `.gradle/` localmente.
+O arquivo `settings.gradle.kts` registra os módulos. O Gradle gera as pastas `build/` e `.gradle/` localmente e empacota `images/papel-de-parede-padrao.png` como recurso Android.
 
 ## Uso
 
-Abra o app, informe o código de idioma do JW.org e toque em **Consultar**. O código inicial é `T` para português do Brasil. `LSB` seleciona a edição de Libras e mostra o texto disponível nessa edição. O app guarda o último código consultado com sucesso.
+Em **Ajustes → Escolher tela inicial**, escolha o JW OS ou volte ao launcher anterior. Para abrir a lista de aplicativos, toque na seta inferior ou deslize para cima quando a tela estiver sem rolagem.
 
-A data vem do relógio local. O serviço segue o link do JW.org, verifica o idioma e seleciona o bloco da data solicitada. A leitura fica em memória enquanto a instância do serviço estiver ativa. Alterações na estrutura do site podem interromper a consulta. Não há tarefa em segundo plano nem cache persistente.
+Toque no cartão para ver o comentário ou em **Ler no JW Library** para abrir a leitura no app oficial. Em **Ajustes → Idioma do texto diário**, informe o código do JW.org e toque em **Consultar**. O código inicial é `T` para português do Brasil. `LSB` seleciona a edição de Libras. O serviço confere o idioma e a data local antes de guardar a última leitura no aparelho. Mudanças no HTML do site podem interromper a consulta.
+
+Os atalhos **Bíblia** e **Reuniões** abrem a lista de livros da Bíblia de Estudo e a programação da semana em português do Brasil. O JW Library pode manter a aba Início selecionada ao exibir esses conteúdos.
+
+### Modo Reunião
+
+No Android 15 ou superior, toque em **Modo Reunião** e autorize o acesso ao Não Perturbe nos ajustes do sistema. Volte à tela inicial, toque novamente e escolha a duração. O JW OS usa uma regra própria com exceções de prioridade. Confira as exceções no Android antes de depender do silêncio. Toque no controle ativo para encerrar antes da hora. O Android pode atrasar o alarme de encerramento em segundo plano. Em versões anteriores ao Android 15, o controle abre os ajustes do sistema.
 
 ## Scripts PowerShell
 
@@ -31,7 +38,7 @@ Use JDK 17 ou superior compatível com o Gradle 9.5, Android SDK 35, Build Tools
 .\scripts\instalar.ps1
 ```
 
-O script consultar executa uma consulta real no computador. O script testar executa testes com HTML sintético e compila a prévia. O script instalar também executa testar, instala ou atualiza a prévia e abre o app em um aparelho autorizado por ADB. Ele usa `adb install -r` para preservar os dados de `org.jwos.preview`. Se o Android recusar a atualização, o script para sem desinstalar o app.
+O script consultar executa uma consulta real no computador. O script testar executa os testes do serviço e dos atalhos e compila o APK. O script instalar também executa testar, instala ou atualiza o JW OS e verifica se o processo está em execução logo após a abertura em um aparelho autorizado por ADB. Ele usa `adb install -r` para preservar os dados de `org.jwos.preview`. Se o Android recusar a atualização, o script para sem desinstalar o app.
 
 ## Escopo
 

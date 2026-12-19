@@ -34,7 +34,7 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
             textSize = size.toFloat()
             setTextColor(color)
             includeFontPadding = false
-            if (bold) typeface = Typeface.create("sans-serif-medium", 0)
+            if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
     private fun icon(id: Int, tint: Int = white) = ImageView(host).apply {
         setImageResource(id)
@@ -76,7 +76,7 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
                 format12Hour = "HH:mm"
                 format24Hour = "HH:mm"
                 textSize = if (compact) 60f else 82f
-                typeface = Typeface.create("sans-serif-light", 0)
+                typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
                 setTextColor(white)
                 includeFontPadding = false
                 shadow()

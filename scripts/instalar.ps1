@@ -7,3 +7,9 @@ adb -s $serial install --no-streaming -r "$PSScriptRoot/../app/build/outputs/apk
 if ($LASTEXITCODE) { throw "O Android recusou a instalação. Confira a mensagem do ADB acima." }
 adb -s $serial shell am start -W -n org.jwos.preview/.MainActivity
 if ($LASTEXITCODE) { throw "Não foi possível abrir o app." }
+Start-Sleep -Seconds 2
+$appProcess = adb -s $serial shell pidof org.jwos.preview
+if ($LASTEXITCODE -or !$appProcess) {
+    throw "O JW OS fechou após iniciar. Verifique o log de falhas com adb logcat -b crash -d."
+}
+Write-Host "JW OS em execução (PID $appProcess)."
