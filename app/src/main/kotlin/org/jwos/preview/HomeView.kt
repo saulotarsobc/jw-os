@@ -67,6 +67,11 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
                     0, 0x18021e19, 0x66021e19))
         })
         addView(scroll)
+        val settings = icon(R.drawable.ic_settings, 0xcfffffff.toInt()).apply {
+            contentDescription = "Ajustes"
+            setPadding(dp(15), dp(15), dp(15), dp(15))
+            setOnClickListener { host.settings() }
+        }
         scroll.isFillViewport = true
         scroll.isVerticalScrollBarEnabled = false
         scroll.setOnApplyWindowInsetsListener { v, i ->
@@ -77,10 +82,15 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
         }
         val content = column().apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(16), dp(if (compact) 4 else 21), dp(16), 0)
+            setPadding(dp(16), 0, dp(16), 0)
         }
         scroll.addView(content)
         content.apply {
+            addView(row().apply {
+                addView(settings, dp(48), dp(48))
+                flex(Space(host))
+                addView(meetingButton, WRAP_CONTENT, WRAP_CONTENT)
+            }, MATCH_PARENT, WRAP_CONTENT)
             addView(TextClock(host).apply {
                 gravity = Gravity.CENTER
                 format12Hour = "HH:mm"
@@ -98,25 +108,15 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
             addView(dailyText(), MATCH_PARENT, WRAP_CONTENT)
             addView(Space(host), LP(1, dp(36), 1f))
             addView(row().apply {
-                flex(shortcut("JW Library", R.drawable.ic_book, 0xff745f99.toInt(), host::openLibrary))
-                flex(shortcut("Bíblia", R.drawable.ic_bible, 0xff966448.toInt(), host::openBible))
-                flex(shortcut("Reuniões", R.drawable.ic_calendar, 0xff628465.toInt(), host::openMeetings))
-                flex(shortcut("Ajustes", R.drawable.ic_settings, 0xff607984.toInt(), host::settings))
+                flex(shortcut("Início", R.drawable.ic_home, host::openLibrary))
+                flex(shortcut("Bíblia", R.drawable.ic_bible, host::openBible))
+                flex(shortcut("Reuniões", R.drawable.ic_calendar, host::openMeetings))
             }, MATCH_PARENT, WRAP_CONTENT)
-            addView(row().apply {
-                // As laterais têm a mesma largura para manter a seta no centro.
-                flex(Space(host))
-                addView(icon(R.drawable.ic_up).apply {
-                    contentDescription = "Todos os aplicativos"
-                    setPadding(0, dp(10), 0, dp(8))
-                    setOnClickListener { host.drawer() }
-                }, dp(88), dp(48))
-                flex(row().apply {
-                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
-                    addView(meetingButton, WRAP_CONTENT, WRAP_CONTENT)
-                    gap(16)
-                })
-            }, MATCH_PARENT, WRAP_CONTENT)
+            addView(icon(R.drawable.ic_up).apply {
+                contentDescription = "Todos os aplicativos"
+                setPadding(0, dp(10), 0, dp(8))
+                setOnClickListener { host.drawer() }
+            }, dp(88), dp(48))
         }
     }
 
@@ -146,22 +146,13 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
         }, MATCH_PARENT, WRAP_CONTENT)
     }
 
-    private fun shortcut(title: String, id: Int, color: Int, click: () -> Unit) = column().apply {
+    private fun shortcut(title: String, id: Int, click: () -> Unit) = column().apply {
         gravity = Gravity.CENTER
-        val side = dp(if (compact) 50 else 59)
-        addView(icon(id).apply {
-            val pad = side / 5
-            setPadding(pad, pad, pad, pad)
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.argb(255, Color.red(color)+30, Color.green(color)+30,
-                    Color.blue(color)+30), color)).apply {
-                cornerRadius = side * .26f
-                setStroke(2, 0x44ffffff)
-            }
-            elevation = dp(3).toFloat()
-        }, side, side)
-        gap(7)
-        addView(label(title, 13, white, true).apply { shadow(); gravity = Gravity.CENTER })
+        val side = dp(if (compact) 25 else 28)
+        setPadding(0, dp(if (compact) 27 else 33), 0, 0)
+        addView(icon(id), side, side)
+        gap(5)
+        addView(label(title, 11).apply { shadow(); gravity = Gravity.CENTER })
         setOnClickListener { click() }
     }
 
@@ -185,27 +176,25 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
             else -> "$title. Ativar Não perturbe."
         }
         if (contentDescription == description) return@with
-        val time = status?.until
+        val time = status?.takeIf { it.active }?.until
         text = if (time == null) "" else "Até $time"
         tooltipText = title
         contentDescription = description
-        val ink = if (active) 0xffd5ffea.toInt() else 0xd9ffffff.toInt()
-        setTextColor(ink)
-        val bell = host.getDrawable(if (active) R.drawable.ic_bell else R.drawable.ic_bell_outline)!!.mutate()
-        bell.setTint(ink)
-        bell.setBounds(0, 0, dp(20), dp(20))
+        setTextColor(white)
+        shadow()
+        val id = if (active) R.drawable.ic_bell else R.drawable.ic_bell_outline
+        val bell = host.getDrawable(id)!!.mutate().apply {
+            setTint(if (active) white else 0xd9ffffff.toInt())
+            setBounds(0, 0, dp(20), dp(20))
+        }
         compoundDrawablePadding = if (time == null) 0 else dp(6)
         setCompoundDrawablesRelative(null, null, bell, null)
-        val pill = GradientDrawable().apply {
-            cornerRadius = dp(24).toFloat()
-            setColor(if (active) 0x336ad9ab else Color.TRANSPARENT)
-        }
         val ripple = ColorStateList.valueOf(0x33ffffff)
         val mask = GradientDrawable().apply {
             cornerRadius = dp(24).toFloat()
             setColor(white)
         }
-        background = InsetDrawable(RippleDrawable(ripple, pill, mask), 0, dp(7), 0, dp(7))
+        background = InsetDrawable(RippleDrawable(ripple, null, mask), 0, dp(7), 0, dp(7))
         setPadding(dp(14), dp(10), dp(14), dp(10))
     }
 }

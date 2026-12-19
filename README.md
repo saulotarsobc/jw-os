@@ -31,11 +31,14 @@ Em **Ajustes → Idioma do texto diário**, pesquise pelo nome ou código e toqu
 
 A lista funciona offline. Para trocar de idioma, o JW OS precisa consultar a leitura do dia pela internet. Ele só salva a escolha depois de confirmar o idioma e a data local. Se a consulta falhar, a leitura anterior é mantida. Mudanças no HTML do site podem interromper a consulta.
 
-Os atalhos **Bíblia** e **Reuniões** abrem a lista de livros da Bíblia de Estudo e a programação da semana em português do Brasil. O JW Library pode manter a aba Início selecionada ao exibir esses conteúdos.
+A engrenagem no canto superior esquerdo abre os ajustes. Os três atalhos inferiores seguem a ordem da barra do JW Library.
+
+- **Início** abre o JW Library e indica qual aba tocar. O aplicativo pode retomar a última tela aberta.
+- **Bíblia** e **Reuniões** abrem a lista de livros da Bíblia de Estudo e a programação da semana em português do Brasil. O JW Library pode manter a aba Início selecionada ao exibir esses conteúdos.
 
 ### Modo Reunião
 
-O sino à direita da seta de aplicativos controla o **Modo Reunião**. Quando o modo está ativo, o sino aparece riscado e mostra o horário de término ao lado, se houver.
+O sino no canto superior direito controla o **Modo Reunião**. Quando o modo está ativo, o sino aparece riscado e mostra o horário de término ao lado, se houver.
 
 Quando o Não Perturbe está ativo, o JW OS oculta a barra de status na tela inicial. Deslize da borda superior para baixo para vê-la temporariamente. A navegação inferior continua disponível. A barra volta ao desativar o Não Perturbe. Se houver outro modo mantendo o silêncio, ela continua oculta.
 

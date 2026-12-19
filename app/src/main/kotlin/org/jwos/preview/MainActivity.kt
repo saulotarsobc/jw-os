@@ -154,7 +154,12 @@ class MainActivity : Activity() {
             toast("Não foi possível abrir o aplicativo.")
     }
 
-    fun openLibrary() = launch(packageManager.getLaunchIntentForPackage(jw))
+    fun openLibrary() {
+        val intent = packageManager.getLaunchIntentForPackage(jw)
+            ?: return toast("JW Library não encontrado.")
+        launch(intent)
+        toast("No JW Library, toque em Início.")
+    }
     private fun libraryLink(url: String) =
         launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(jw))
     fun openDaily() = libraryLink(DailyTextService(language).link(LocalDate.now()))
