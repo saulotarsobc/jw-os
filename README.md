@@ -2,13 +2,19 @@
 
 Launcher independente para Android 8 ou superior, com texto diário, atalhos para o JW Library e Modo Reunião. É possível abrir o JW OS como aplicativo antes de escolhê-lo como tela inicial.
 
+## Tela inicial
+
+| Não Perturbe desativado | Não Perturbe ativado |
+| :---: | :---: |
+| <img src="images/home.png" alt="JW OS com a barra de status visível e o Modo Reunião desligado" width="320"> | <img src="images/home-nao-perturbe.png" alt="JW OS com a barra de status oculta e o horário de término da reunião" width="320"> |
+
 ## Estrutura
 
 | Pasta | Conteúdo |
 | --- | --- |
 | `app/` | Aplicativo Android, telas e manifesto |
 | `modules/daily-text/` | Serviço Kotlin de texto diário, consulta pela linha de comando e testes |
-| `images/` | Referência da tela inicial e papel de parede padrão |
+| `images/` | Papel de parede padrão e imagens da tela inicial |
 | `scripts/` | Automação em PowerShell |
 | `config/` | Exemplos de configuração local |
 | `gradle/wrapper/` | Arquivos que executam a versão de Gradle do projeto |
@@ -19,7 +25,9 @@ O arquivo `settings.gradle.kts` registra os módulos. O Gradle gera as pastas `b
 
 Em **Ajustes → Escolher tela inicial**, escolha o JW OS ou volte ao launcher anterior. Para abrir a lista de aplicativos, toque na seta inferior ou deslize para cima quando a tela estiver sem rolagem.
 
-Toque no cartão para ver o comentário ou em **Ler no JW Library** para abrir a leitura no app oficial. Em **Ajustes → Idioma do texto diário**, informe o código do JW.org e toque em **Consultar**. O código inicial é `T` para português do Brasil. `LSB` seleciona a edição de Libras. O serviço confere o idioma e a data local antes de guardar a última leitura no aparelho. Mudanças no HTML do site podem interromper a consulta.
+Toque no versículo para ver o texto completo e o comentário. A tela inicial exibe até quatro linhas do versículo. Toque na referência abaixo dele para abrir a leitura no JW Library.
+
+Em **Ajustes → Idioma do texto diário**, informe o código do JW.org e toque em **Consultar**. O código inicial é `T` para português do Brasil. `LSB` seleciona a edição de Libras. O serviço confere o idioma e a data local antes de guardar a última leitura no aparelho. Mudanças no HTML do site podem interromper a consulta.
 
 Os atalhos **Bíblia** e **Reuniões** abrem a lista de livros da Bíblia de Estudo e a programação da semana em português do Brasil. O JW Library pode manter a aba Início selecionada ao exibir esses conteúdos.
 
@@ -43,6 +51,18 @@ Use JDK 17 ou superior compatível com o Gradle 9.5, Android SDK 35, Build Tools
 ```
 
 O script consultar executa uma consulta real no computador. O script testar executa os testes do serviço e dos atalhos e compila o APK. O script instalar também executa testar, instala ou atualiza o JW OS e verifica se o processo está em execução logo após a abertura em um aparelho autorizado por ADB. Ele usa `adb install -r` para preservar os dados de `org.jwos.preview`. Se o Android recusar a atualização, o script para sem desinstalar o app.
+
+### Atualizar as capturas
+
+Após alterar a tela inicial, conecte um aparelho Android 15 ou superior desbloqueado, com acesso ao Não Perturbe concedido ao JW OS. Execute na raiz do repositório.
+
+```powershell
+.\scripts\instalar.ps1 -CapturarHome
+```
+
+Para repetir apenas as capturas com o APK de desenvolvimento já instalado, use `.\scripts\capturar-home.ps1`. A automação alterna a regra do JW OS por sete segundos. Se o modo estava ativo, notificações podem tocar nesse intervalo. Escolha um momento adequado e deixe o aparelho livre até o fim.
+
+O script verifica o foco da janela, a barra de status e o retorno ao modo inicial antes de substituir os dois PNGs. Confira se as imagens mostram a leitura carregada e se não há dados privados antes de publicá-las.
 
 ## Escopo
 

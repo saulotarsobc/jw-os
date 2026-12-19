@@ -15,11 +15,10 @@ import kotlin.math.roundToInt
 internal fun Context.dp(n: Int) = (n * resources.displayMetrics.density).roundToInt()
 
 class HomeView(private val host: MainActivity) : FrameLayout(host) {
-    private val ink = Color.rgb(29, 66, 46)
     private val white = Color.WHITE
     private val compact = resources.configuration.screenHeightDp < 750
-    private val verse = label("", if (compact) 21 else 26)
-    private val citation = label("", 16)
+    private val verse = label("", if (compact) 18 else 20)
+    private val citation = label("", 14, white, true)
     private val date = label("", 20, white)
     private val modeStatus = label("", 14, white)
     private val toggle = Switch(host)
@@ -28,7 +27,7 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
         setColor(color)
         cornerRadius = dp(radius).toFloat()
     }
-    private fun label(value: String, size: Int, color: Int = ink, bold: Boolean = false) =
+    private fun label(value: String, size: Int, color: Int = white, bold: Boolean = false) =
         TextView(host).apply {
             text = value
             textSize = size.toFloat()
@@ -54,7 +53,8 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
         })
         addView(View(host).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x3305222b, 0, 0, 0x66021e19))
+                intArrayOf(0x3905222b, 0x5905222b, 0x80062229.toInt(), 0x3805222b,
+                    0, 0x18021e19, 0x66021e19))
         })
         addView(scroll)
         scroll.isFillViewport = true
@@ -84,9 +84,9 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
             date.shadow()
             date.gravity = Gravity.CENTER
             addView(date)
-            gap(if (compact) 18 else 32)
-            addView(dailyCard(), MATCH_PARENT, WRAP_CONTENT)
-            gap(13)
+            gap(if (compact) 20 else 38)
+            addView(dailyText(), MATCH_PARENT, WRAP_CONTENT)
+            gap(if (compact) 10 else 20)
             addView(meeting(), MATCH_PARENT, WRAP_CONTENT)
             addView(Space(host), LP(1, dp(36), 1f))
             addView(row().apply {
@@ -103,31 +103,30 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
         }
     }
 
-    private fun dailyCard() = column().apply {
-        background = round(0xfafbf3de.toInt(), 19)
-        setPadding(dp(20), dp(5), dp(20), 0)
-        addView(row().apply {
-            addView(icon(R.drawable.ic_book, ink), dp(29), dp(29))
-            gap(11)
-            flex(label("TEXTO DIÁRIO", 14, ink, true).apply { letterSpacing = .055f })
-            addView(icon(R.drawable.ic_expand, ink).apply {
-                contentDescription = "Ver comentário do dia"
-                setPadding(dp(11), dp(11), 0, dp(11))
-                setOnClickListener { host.comment() }
-            }, dp(38), dp(48))
+    private fun dailyText() = column().apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(dp(12), 0, dp(12), 0)
+        addView(verse.apply {
+            typeface = Typeface.SERIF
+            gravity = Gravity.CENTER
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED
+            }
+            setLineSpacing(dp(2).toFloat(), 1f)
+            maxLines = 4
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            minimumHeight = dp(48)
+            shadow()
+            setOnClickListener { host.comment() }
         })
-        verse.typeface = Typeface.SERIF
-        addView(verse)
-        gap(8)
-        addView(citation)
-        gap(15)
-        addView(View(host).apply { setBackgroundColor(0x35214132) }, MATCH_PARENT, dp(1))
         addView(row().apply {
-            flex(label("Ler no JW Library", 16, ink, true))
-            addView(icon(R.drawable.ic_arrow, ink), dp(23), dp(23))
+            gravity = Gravity.CENTER
+            minimumHeight = dp(48)
+            addView(citation.apply { shadow(); gravity = Gravity.CENTER })
+            gap(5)
+            addView(icon(R.drawable.ic_arrow).apply { rotation = -45f }, dp(17), dp(17))
             setOnClickListener { host.openDaily() }
-        }, MATCH_PARENT, dp(49))
-        setOnClickListener { host.comment() }
+        }, MATCH_PARENT, WRAP_CONTENT)
     }
 
     private fun meeting() = row().apply {
@@ -177,8 +176,8 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
     fun showVerse(text: String) {
         val parts = text.split(" — ", limit = 2)
         verse.text = parts.first().trim()
-        citation.text = parts.getOrNull(1)?.trim()?.removeSuffix(".").orEmpty()
-        citation.visibility = if (citation.text.isEmpty()) GONE else VISIBLE
+        val reference = parts.getOrNull(1)?.trim()?.removeSuffix(".").orEmpty()
+        citation.text = if (reference.isBlank()) "Ler no JW Library" else "$reference   ·   JW Library"
     }
     fun showMode(enabled: Boolean, status: String) {
         toggle.isChecked = enabled

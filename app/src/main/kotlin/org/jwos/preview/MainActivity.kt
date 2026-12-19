@@ -97,6 +97,7 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         dialog?.dismiss()
         home.scroll.scrollTo(0, 0)
+        updateMeeting()
     }
 
     private fun load(code: String) {

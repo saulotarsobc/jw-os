@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Somente no APK de desenvolvimento, acessível ao shell ADB. -->
+        <receiver android:name=".HomeCaptureReceiver" android:exported="true"
+            android:permission="android.permission.DUMP"/>
+    </application>
+</manifest>

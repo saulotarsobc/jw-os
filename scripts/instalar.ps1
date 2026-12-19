@@ -1,3 +1,4 @@
+param([switch]$CapturarHome)
 $ErrorActionPreference = 'Stop'
 & "$PSScriptRoot/testar.ps1"
 $serial = adb get-serialno
@@ -13,3 +14,4 @@ if ($LASTEXITCODE -or !$appProcess) {
     throw "O JW OS fechou após iniciar. Verifique o log de falhas com adb logcat -b crash -d."
 }
 Write-Host "JW OS em execução (PID $appProcess)."
+if ($CapturarHome) { & "$PSScriptRoot/capturar-home.ps1" }
