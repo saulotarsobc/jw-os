@@ -1,0 +1,7 @@
+{
+  "recommendations": [
+    "vscjava.vscode-gradle",
+    "mathiasfrohlich.kotlin",
+    "esafirm.kotlin-formatter"
+  ]
+}
