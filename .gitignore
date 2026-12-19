@@ -1,0 +1,51 @@
+# Gradle, Kotlin e Android
+.gradle/
+.kotlin/
+build/
+out/
+.cxx/
+.externalNativeBuild/
+captures/
+*.apk
+*.aab
+*.apks
+*.aar
+*.class
+*.dex
+*.hprof
+
+# Configurações locais e credenciais
+local.properties
+*.local.properties
+keystore.properties
+signing.properties
+secrets.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# IDEs e sistema operacional
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Arquivos temporários e diagnósticos
+*.log
+*.tmp
+*.swp
+*~
+/tmp/
+/texto-diario-*.txt
+/window_dump.xml
