@@ -36,7 +36,6 @@ secrets.properties
 *.iml
 *.ipr
 *.iws
-.vscode/
 .DS_Store
 Thumbs.db
 Desktop.ini

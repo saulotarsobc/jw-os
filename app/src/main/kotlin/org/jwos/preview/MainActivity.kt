@@ -1,0 +1,194 @@
+package org.jwos.preview
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.NotificationManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.text.InputType
+import android.view.MotionEvent
+import android.widget.*
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+import kotlin.concurrent.thread
+import jwos.DailyTextService
+
+class MainActivity : Activity() {
+    private val prefs by lazy { getPreferences(0) }
+    private val jw = "org.jw.jwlibrary.mobile"
+    private val pt = Locale.forLanguageTag("pt-BR")
+    private val dayFormat = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", pt)
+    private lateinit var home: HomeView
+    private var today: LocalDate? = null
+    private var reading: DailyTextService.Leitura? = null
+    private var request = 0
+    private var dialog: AlertDialog? = null
+    private var downY = 0f
+    private val language get() = prefs.getString("idioma", "T") ?: "T"
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        home = HomeView(this)
+        setContentView(home)
+    }
+
+    private val tick = object : Runnable {
+        override fun run() {
+            val day = LocalDate.now()
+            if (day != today) {
+                today = day
+                home.showDate(day.format(dayFormat).replaceFirstChar { it.titlecase(pt) })
+                load(language)
+            }
+            val filter = getSystemService(NotificationManager::class.java)!!.currentInterruptionFilter
+            val quiet = filter in 2..4
+            home.showMode(quiet, if (quiet) "Não perturbe ativo" else "Ativar Não perturbe")
+            home.postDelayed(this, 15000)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        tick.run()
+    }
+
+    override fun onPause() {
+        home.removeCallbacks(tick)
+        super.onPause()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        dialog?.dismiss()
+        home.scroll.scrollTo(0, 0)
+    }
+
+    private fun load(code: String) {
+        val id = ++request
+        val day = LocalDate.now()
+        val key = "$day/$code"
+        if (prefs.getString("key", null) == key) {
+            showReading(code, DailyTextService.Leitura(day, "", prefs.getString("verse", "")!!,
+                prefs.getString("body", "")!!, DailyTextService(code).link(day)))
+            return
+        }
+        if (reading?.dia != day) {
+            reading = null
+            home.showVerse("Carregando a leitura…")
+        }
+        thread {
+            val result = runCatching { DailyTextService(code).hoje() }
+            runOnUiThread {
+                if (isDestroyed || id != request || day != LocalDate.now()) return@runOnUiThread
+                result.onSuccess {
+                    prefs.edit().putString("key", key).putString("idioma", code)
+                        .putString("verse", it.versiculo).putString("body", it.comentario).apply()
+                    showReading(code, it)
+                }.onFailure {
+                    if (reading == null) home.showVerse("Toque para tentar novamente")
+                    toast("Confira a conexão e o código do idioma ($code).")
+                }
+            }
+        }
+    }
+
+    private fun showReading(code: String, item: DailyTextService.Leitura) {
+        reading = item
+        home.showVerse(item.versiculo)
+    }
+
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    private fun show(builder: AlertDialog.Builder) {
+        dialog?.dismiss()
+        dialog = builder.show()
+    }
+
+    fun comment() {
+        val item = reading ?: return load(language)
+        show(AlertDialog.Builder(this).setTitle("Texto diário")
+            .setMessage("${item.versiculo}\n\n${item.comentario}")
+            .setPositiveButton("Abrir no JW Library") { _, _ -> openDaily() }
+            .setNegativeButton("Fechar", null))
+    }
+
+    private fun launch(intent: Intent?) {
+        if (intent == null || runCatching { startActivity(intent) }.isFailure)
+            toast("Não foi possível abrir o aplicativo.")
+    }
+
+    fun openLibrary() = launch(packageManager.getLaunchIntentForPackage(jw))
+    private fun libraryLink(url: String) =
+        launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(jw))
+    fun openDaily() = libraryLink(DailyTextService(language).link(LocalDate.now()))
+    fun openBible() = libraryLink("https://www.jw.org/finder?wtlocale=T&pub=nwtsty&srctype=wol&srcid=share")
+    fun openMeetings() {
+        val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        libraryLink("https://www.jw.org/finder?wtlocale=T&alias=meetings&date=$monday&srcid=share")
+    }
+
+    fun meetingMode() = launch(Intent("android.settings.ZEN_MODE_SETTINGS"))
+
+    fun settings() {
+        val options = arrayOf("Idioma do texto diário · $language", "Escolher tela inicial", "Configurações do Android")
+        show(AlertDialog.Builder(this).setTitle("Ajustes do JW OS").setItems(options) { _, index ->
+            when (index) {
+                0 -> languageDialog()
+                1 -> launch(Intent(Settings.ACTION_HOME_SETTINGS))
+                2 -> launch(Intent(Settings.ACTION_SETTINGS))
+            }
+        }.setNegativeButton("Fechar", null))
+    }
+
+    private fun languageDialog() {
+        val code = EditText(this).apply {
+            setText(language)
+            setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            selectAll()
+        }
+        show(AlertDialog.Builder(this).setTitle("Código do idioma")
+            .setMessage("T para português do Brasil, LSB para Libras.")
+            .setView(code).setPositiveButton("Consultar") { _, _ ->
+                load(code.text.toString().trim().uppercase())
+            }.setNegativeButton("Cancelar", null))
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> downY = event.y
+            MotionEvent.ACTION_UP -> if (downY - event.y > dp(75) &&
+                !home.scroll.canScrollVertically(-1) && !home.scroll.canScrollVertically(1)) {
+                val cancel = MotionEvent.obtain(event)
+                cancel.action = MotionEvent.ACTION_CANCEL
+                super.dispatchTouchEvent(cancel)
+                cancel.recycle()
+                drawer()
+                return true
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    fun drawer() {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        thread {
+            val apps = packageManager.queryIntentActivities(intent, 0)
+                .filter { it.activityInfo.packageName != packageName }
+                .map { it.loadLabel(packageManager).toString() to it.activityInfo }
+                .sortedBy { it.first.lowercase(pt) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed || !hasWindowFocus()) return@runOnUiThread
+                show(AlertDialog.Builder(this).setTitle("Aplicativos")
+                    .setItems(apps.map { it.first }.toTypedArray()) { _, pos ->
+                        val info = apps[pos].second
+                        launch(Intent.makeMainActivity(android.content.ComponentName(info.packageName, info.name)))
+                    }.setNegativeButton("Fechar", null))
+            }
+        }
+    }
+}
