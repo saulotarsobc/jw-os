@@ -72,6 +72,7 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
         scroll.addView(content)
         content.apply {
             addView(TextClock(host).apply {
+                gravity = Gravity.CENTER
                 format12Hour = "HH:mm"
                 format24Hour = "HH:mm"
                 textSize = if (compact) 60f else 82f
@@ -81,6 +82,7 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
                 shadow()
             })
             date.shadow()
+            date.gravity = Gravity.CENTER
             addView(date)
             gap(if (compact) 18 else 32)
             addView(dailyCard(), MATCH_PARENT, WRAP_CONTENT)
@@ -142,6 +144,11 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
         })
         toggle.isClickable = false
         toggle.isFocusable = false
+        toggle.thumbTintList = android.content.res.ColorStateList.valueOf(white)
+        toggle.trackTintList = android.content.res.ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(0xff63bd74.toInt(), 0xff70877c.toInt())
+        )
         toggle.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         addView(toggle)
         setOnClickListener { host.meetingMode() }
@@ -168,7 +175,7 @@ class HomeView(private val host: MainActivity) : FrameLayout(host) {
 
     fun showDate(text: String) { date.text = text }
     fun showVerse(text: String) {
-        val parts = text.split("—", limit = 2)
+        val parts = text.split(" — ", limit = 2)
         verse.text = parts.first().trim()
         citation.text = parts.getOrNull(1)?.trim()?.removeSuffix(".").orEmpty()
         citation.visibility = if (citation.text.isEmpty()) GONE else VISIBLE

@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
     <queries>
         <package android:name="org.jw.jwlibrary.mobile"/>
         <intent>
@@ -8,6 +9,7 @@
         </intent>
     </queries>
     <application android:label="JW OS" android:icon="@drawable/ic_jwos" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <receiver android:name=".MeetingEndReceiver" android:exported="false"/>
         <activity android:name=".MainActivity" android:launchMode="singleTask" android:exported="true" android:windowSoftInputMode="stateHidden|adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

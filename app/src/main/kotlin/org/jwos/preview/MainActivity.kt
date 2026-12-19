@@ -2,10 +2,10 @@ package org.jwos.preview
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.text.InputType
 import android.view.MotionEvent
@@ -30,11 +30,17 @@ class MainActivity : Activity() {
     private var dialog: AlertDialog? = null
     private var downY = 0f
     private val language get() = prefs.getString("idioma", "T") ?: "T"
+    private val meeting by lazy { MeetingMode(this) }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         home = HomeView(this)
         setContentView(home)
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.setSystemBarsAppearance(0,
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
+        }
     }
 
     private val tick = object : Runnable {
@@ -45,9 +51,7 @@ class MainActivity : Activity() {
                 home.showDate(day.format(dayFormat).replaceFirstChar { it.titlecase(pt) })
                 load(language)
             }
-            val filter = getSystemService(NotificationManager::class.java)!!.currentInterruptionFilter
-            val quiet = filter in 2..4
-            home.showMode(quiet, if (quiet) "Não perturbe ativo" else "Ativar Não perturbe")
+            updateMeeting()
             home.postDelayed(this, 15000)
         }
     }
@@ -73,7 +77,7 @@ class MainActivity : Activity() {
         val day = LocalDate.now()
         val key = "$day/$code"
         if (prefs.getString("key", null) == key) {
-            showReading(code, DailyTextService.Leitura(day, "", prefs.getString("verse", "")!!,
+            showReading(DailyTextService.Leitura(day, "", prefs.getString("verse", "")!!,
                 prefs.getString("body", "")!!, DailyTextService(code).link(day)))
             return
         }
@@ -88,7 +92,7 @@ class MainActivity : Activity() {
                 result.onSuccess {
                     prefs.edit().putString("key", key).putString("idioma", code)
                         .putString("verse", it.versiculo).putString("body", it.comentario).apply()
-                    showReading(code, it)
+                    showReading(it)
                 }.onFailure {
                     if (reading == null) home.showVerse("Toque para tentar novamente")
                     toast("Confira a conexão e o código do idioma ($code).")
@@ -97,7 +101,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showReading(code: String, item: DailyTextService.Leitura) {
+    private fun showReading(item: DailyTextService.Leitura) {
         reading = item
         home.showVerse(item.versiculo)
     }
@@ -131,7 +135,38 @@ class MainActivity : Activity() {
         libraryLink("https://www.jw.org/finder?wtlocale=T&alias=meetings&date=$monday&srcid=share")
     }
 
-    fun meetingMode() = launch(Intent("android.settings.ZEN_MODE_SETTINGS"))
+    private fun updateMeeting() {
+        val state = if (Build.VERSION.SDK_INT >= 35) runCatching { meeting.status() }.getOrNull() else null
+        if (state == null) home.showMode(false, "Ajustes do Não perturbe")
+        else home.showMode(state.first, state.second)
+    }
+
+    private fun changeMeeting(minutes: Int) {
+        if (Build.VERSION.SDK_INT < 35) return
+        runCatching {
+            if (minutes == 0) meeting.stop() else meeting.start(minutes)
+        }.onFailure { toast("Não foi possível alterar o modo. Confira as permissões do Android.") }
+        home.postDelayed({ updateMeeting() }, 400)
+    }
+
+    fun meetingMode() {
+        if (Build.VERSION.SDK_INT < 35) return launch(Intent("android.settings.ZEN_MODE_SETTINGS"))
+        if (!meeting.permitted) {
+            show(AlertDialog.Builder(this).setTitle("Modo Reunião")
+                .setMessage("Autorize o JW OS a usar o Não perturbe. Depois, volte aqui e escolha a duração. O Android mantém as exceções da regra, como alarmes e contatos prioritários.")
+                .setPositiveButton("Abrir ajustes") { _, _ ->
+                    launch(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                }.setNegativeButton("Cancelar", null))
+        } else if (runCatching { meeting.active() }.getOrDefault(false)) {
+            changeMeeting(0)
+        } else {
+            val times = intArrayOf(30, 60, 105, 120)
+            show(AlertDialog.Builder(this).setTitle("Duração da reunião")
+                .setItems(arrayOf("30 minutos", "1 hora", "1 hora e 45 minutos", "2 horas")) { _, i ->
+                    changeMeeting(times[i])
+                }.setNegativeButton("Cancelar", null))
+        }
+    }
 
     fun settings() {
         val options = arrayOf("Idioma do texto diário · $language", "Escolher tela inicial", "Configurações do Android")
