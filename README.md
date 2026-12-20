@@ -4,20 +4,20 @@ Launcher independente para Android 8 ou superior, com texto diário, atalhos par
 
 ## Tela inicial
 
-| Não Perturbe desativado | Não Perturbe ativado |
-| :---: | :---: |
+|                                           Não Perturbe desativado                                            |                                                      Não Perturbe ativado                                                       |
+| :----------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------: |
 | <img src="images/home.png" alt="JW OS com a barra de status visível e o Modo Reunião desligado" width="320"> | <img src="images/home-nao-perturbe.png" alt="JW OS com a barra de status oculta e o horário de término da reunião" width="320"> |
 
 ## Estrutura
 
-| Pasta | Conteúdo |
-| --- | --- |
-| `app/` | Aplicativo Android, telas e manifesto |
+| Pasta                 | Conteúdo                                                                |
+| --------------------- | ----------------------------------------------------------------------- |
+| `app/`                | Aplicativo Android, telas e manifesto                                   |
 | `modules/daily-text/` | Serviço Kotlin de texto diário, consulta pela linha de comando e testes |
-| `images/` | Papel de parede padrão e imagens da tela inicial |
-| `scripts/` | Automação em PowerShell |
-| `config/` | Exemplos de configuração local |
-| `gradle/wrapper/` | Arquivos que executam a versão de Gradle do projeto |
+| `images/`             | Papel de parede padrão e imagens da tela inicial                        |
+| `scripts/`            | Automação em PowerShell                                                 |
+| `config/`             | Exemplos de configuração local                                          |
+| `gradle/wrapper/`     | Arquivos que executam a versão de Gradle do projeto                     |
 
 O arquivo `settings.gradle.kts` registra os módulos. O Gradle gera as pastas `build/` e `.gradle/` localmente e empacota `images/papel-de-parede-padrao.png` como recurso Android.
 
@@ -59,7 +59,7 @@ Use JDK 17 ou superior compatível com o Gradle 9.5, Android SDK 35, Build Tools
 
 O script consultar executa uma consulta real no computador. O script testar executa os testes do serviço, dos atalhos e da busca de idiomas e compila o APK. O script instalar também executa testar, instala ou atualiza o JW OS e verifica se o processo está em execução logo após a abertura em um aparelho autorizado por ADB. Ele usa `adb install -r` para preservar os dados de `org.jwos.preview`. Se o Android recusar a atualização, o script para sem desinstalar o app.
 
-Para atualizar a lista de idiomas, execute `.\scripts\atualizar-idiomas.ps1` e gere um novo APK. O script consulta o catálogo de *Examine as Escrituras Diariamente* do ano atual no JW.org e grava os nomes e códigos em `app/src/main/res/raw/idiomas.tsv`. Use `-Ano 2026` para escolher uma edição específica.
+Para atualizar a lista de idiomas, execute `.\scripts\atualizar-idiomas.ps1` e gere um novo APK. O script consulta o catálogo de _Examine as Escrituras Diariamente_ do ano atual no JW.org e grava os nomes e códigos em `app/src/main/res/raw/idiomas.tsv`. Use `-Ano 2026` para escolher uma edição específica.
 
 ### Atualizar as capturas
 
